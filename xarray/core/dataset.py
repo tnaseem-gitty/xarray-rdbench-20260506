@@ -3767,11 +3767,10 @@ class Dataset(
         coord_names = self._coord_names.copy()
         coord_names.update({dim for dim in dims_dict.values() if dim in self.variables})
 
-        variables: dict[Hashable, Variable] = {}
+        variables: dict[Hashable, Variable] = dict(self.variables)
         indexes: dict[Hashable, Index] = {}
         for k, v in self.variables.items():
-            dims = tuple(dims_dict.get(dim, dim) for dim in v.dims)
-            if k in result_dims:
+            dims = tuple(dims_dict.get(dim, dim) for dim in v.dims)            if k in result_dims:
                 var = v.to_index_variable()
                 var.dims = dims
                 if k in self._indexes:
