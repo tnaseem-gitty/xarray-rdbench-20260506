@@ -387,10 +387,11 @@ def coerce_pandas_values(objects: Iterable["CoercibleMapping"]) -> List["Dataset
     for obj in objects:
         if isinstance(obj, Dataset):
             variables: "DatasetLike" = obj
+        elif isinstance(obj, DataArray):
+            variables = {obj.name: obj}
         else:
             variables = {}
-            if isinstance(obj, PANDAS_TYPES):
-                obj = dict(obj.iteritems())
+            if isinstance(obj, PANDAS_TYPES):                obj = dict(obj.iteritems())
             for k, v in obj.items():
                 if isinstance(v, PANDAS_TYPES):
                     v = DataArray(v)
