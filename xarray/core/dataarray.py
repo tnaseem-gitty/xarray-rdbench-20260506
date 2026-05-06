@@ -1961,10 +1961,15 @@ class DataArray(AbstractArray, DataWithCoords):
         # pull variables out of datarray
         data_dict = {}
         for k in variables:
-            data_dict[k] = self.sel({variable_dim: k}).squeeze(drop=True)
+            selected = self.sel({variable_dim: k})
+            if selected.ndim == 0:
+                # Handle single-dimension variables
+                data_dict[k] = selected.item()
+            else:
+                data_dict[k] = selected.squeeze(drop=True)
 
         # unstacked dataset
-        return Dataset(data_dict)
+        return Dataset().merge(data_dict, compat='override')
 
     def transpose(self, *dims: Hashable, transpose_coords: bool = True) -> "DataArray":
         """Return a new DataArray object with transposed dimensions.
