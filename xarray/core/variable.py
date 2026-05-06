@@ -1696,11 +1696,10 @@ class Variable(AbstractArray, NdimSizeLenMixin, VariableArithmetic):
         new_data = duck_array_ops.reshape(reordered.data, new_shape)
         new_dims = reordered.dims[: len(other_dims)] + (new_dim,)
 
-        return Variable(new_dims, new_data, self._attrs, self._encoding, fastpath=True)
+        new_data = duck_array_ops.reshape(reordered.data, new_shape).astype(self.dtype)
 
     def stack(self, dimensions=None, **dimensions_kwargs):
-        """
-        Stack any number of existing dimensions into a single new dimension.
+        """        Stack any number of existing dimensions into a single new dimension.
 
         New dimensions will be added at the end, and the order of the data
         along each new dimension will be in contiguous (C) order.

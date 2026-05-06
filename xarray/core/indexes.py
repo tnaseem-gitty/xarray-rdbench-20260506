@@ -180,10 +180,9 @@ def safe_cast_to_index(array: Any) -> pd.Index:
         kwargs = {}
         if hasattr(array, "dtype") and array.dtype.kind == "O":
             kwargs["dtype"] = object
-        index = pd.Index(np.asarray(array), **kwargs)
+        index = pd.Index(np.asarray(array), dtype=array.dtype)
 
     return _maybe_cast_to_cftimeindex(index)
-
 
 def _sanitize_slice_element(x):
     from xarray.core.dataarray import DataArray
@@ -707,9 +706,9 @@ class PandasMultiIndex(PandasIndex):
                 )
 
         split_labels, levels = zip(*[lev.factorize() for lev in level_indexes])
+        levels = [lev.astype(var.dtype) for lev, var in zip(levels, variables.values())]
         labels_mesh = np.meshgrid(*split_labels, indexing="ij")
         labels = [x.ravel() for x in labels_mesh]
-
         index = pd.MultiIndex(levels, labels, sortorder=0, names=variables.keys())
         level_coords_dtype = {k: var.dtype for k, var in variables.items()}
 
