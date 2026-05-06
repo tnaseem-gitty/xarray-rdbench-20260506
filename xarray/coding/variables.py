@@ -304,6 +304,8 @@ class UnsignedIntegerCoder(VariableCoder):
 
     def decode(self, variable, name=None):
         dims, data, attrs, encoding = unpack_for_decoding(variable)
+        
+        print(f"DEBUG: Initial data type: {data.dtype}")
 
         if "_Unsigned" in attrs:
             unsigned = pop_to(attrs, encoding, "_Unsigned")
@@ -316,6 +318,24 @@ class UnsignedIntegerCoder(VariableCoder):
                     if "_FillValue" in attrs:
                         new_fill = unsigned_dtype.type(attrs["_FillValue"])
                         attrs["_FillValue"] = new_fill
+            elif data.dtype.kind == "u":
+                if unsigned == "false":
+                    signed_dtype = np.dtype("i%s" % data.dtype.itemsize)
+                    if data.dtype == np.uint8:
+                        # Special case for uint8 with _Unsigned = false
+                        fill_value = attrs.get("_FillValue", None)
+                        def transform(x):
+                            x = np.asarray(x)
+                            result = np.where(x > 127, x.astype(np.int16) - 256, x)
+                            if fill_value is not None:
+                                result = np.where(x == fill_value, fill_value, result)
+                            return result.astype(signed_dtype)
+                    else:
+                        transform = partial(np.asarray, dtype=signed_dtype)
+                    data = lazy_elemwise_func(data, transform, signed_dtype)
+                    if "_FillValue" in attrs:
+                        new_fill = signed_dtype.type(attrs["_FillValue"])
+                        attrs["_FillValue"] = new_fill
             else:
                 warnings.warn(
                     "variable %r has _Unsigned attribute but is not "
@@ -323,5 +343,12 @@ class UnsignedIntegerCoder(VariableCoder):
                     SerializationWarning,
                     stacklevel=3,
                 )
+
+        # Ensure the data is returned as an integer type
+        if data.dtype.kind == "f":
+            int_dtype = np.dtype(f"i{data.dtype.itemsize}")
+            data = lazy_elemwise_func(data, lambda x: x.astype(int_dtype), int_dtype)
+
+        print(f"DEBUG: Final data type: {data.dtype}")
 
         return Variable(dims, data, attrs, encoding)
