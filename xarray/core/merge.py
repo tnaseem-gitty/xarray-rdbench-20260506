@@ -642,7 +642,13 @@ def merge_attrs(variable_attrs, combine_attrs, context=None):
     elif combine_attrs == "drop":
         return {}
     elif combine_attrs == "override":
-        return dict(variable_attrs[0])
+        result = dict(variable_attrs[0])
+        # Preserve coordinate attributes
+        for attrs in variable_attrs[1:]:
+            for key, value in attrs.items():
+                if key not in result:
+                    result[key] = value
+        return result
     elif combine_attrs == "no_conflicts":
         result = dict(variable_attrs[0])
         for attrs in variable_attrs[1:]:

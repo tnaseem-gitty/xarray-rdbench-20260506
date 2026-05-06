@@ -3,6 +3,11 @@ Functions for applying functions that act on arrays to xarray's labeled data.
 """
 from __future__ import annotations
 
+import typing
+
+if typing.TYPE_CHECKING:
+    from .dataset import Dataset
+    from .dataarray import DataArray
 import functools
 import itertools
 import operator
@@ -1857,22 +1862,26 @@ def where(cond, x, y, keep_attrs=None):
     """
     if keep_attrs is None:
         keep_attrs = _get_keep_attrs(default=False)
-    if keep_attrs is True:
-        # keep the attributes of x, the second parameter, by default to
-        # be consistent with the `where` method of `DataArray` and `Dataset`
-        keep_attrs = lambda attrs, context: getattr(x, "attrs", {})
-
-    # alignment for three arguments is complicated, so don't support it yet
-    return apply_ufunc(
-        duck_array_ops.where,
+    
+    def _where(cond, x, y):
+        return np.where(cond, x, y)
+    
+    out = apply_ufunc(
+        _where,
         cond,
         x,
         y,
-        join="exact",
-        dataset_join="exact",
-        dask="allowed",
         keep_attrs=keep_attrs,
+        dask="allowed",
     )
+    
+    # Preserve coordinate attributes
+    if out.__class__.__name__ in ("Dataset", "DataArray"):
+        for coord in out.coords:
+            if coord in x.coords:
+                out.coords[coord].attrs.update(x.coords[coord].attrs)
+    
+    return out
 
 
 @overload
