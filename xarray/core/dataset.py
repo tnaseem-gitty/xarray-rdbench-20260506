@@ -5972,11 +5972,11 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
 
         Parameters
         ----------
-        coord: str, or sequence of str
+        coord : str, or sequence of str
             Coordinate(s) used for the integration.
         datetime_unit : {"Y", "M", "W", "D", "h", "m", "s", "ms", "us", "ns", \
                          "ps", "fs", "as"}, optional
-            Can be specify the unit if datetime coordinate is used.
+            Can be used to specify the unit if datetime coordinate is used.
 
         Returns
         -------
