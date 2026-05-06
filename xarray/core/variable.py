@@ -218,8 +218,10 @@ def as_compatible_data(data, fastpath=False):
         data = np.timedelta64(getattr(data, "value", data), "ns")
 
     # we don't want nested self-described arrays
-    data = getattr(data, "values", data)
-
+    # Only extract 'values' from pandas and xarray objects to avoid
+    # unintended data loss from other objects with a 'values' attribute
+    if isinstance(data, (pd.Series, pd.DataFrame, xr.DataArray, xr.Dataset)):
+        data = getattr(data, "values", data)
     if isinstance(data, np.ma.MaskedArray):
         mask = np.ma.getmaskarray(data)
         if mask.any():
