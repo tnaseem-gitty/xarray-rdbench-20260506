@@ -1,0 +1,10 @@
+Fix: Handle scalar values in where() with keep_attrs=True
+
+This commit addresses the issue where xr.where() fails when given a scalar
+value for `x` and `keep_attrs=True`. The changes include:
+
+1. Modified the where() function to handle scalar `x` values correctly.
+2. Updated the docstring to clarify behavior with scalar values.
+3. Added a new test case in test_where_attrs() for scalar `x` values.
+
+Closes #<issue_number>

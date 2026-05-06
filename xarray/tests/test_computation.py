@@ -1928,6 +1928,14 @@ def test_where_attrs() -> None:
     expected = xr.DataArray([1, 0], dims="x", attrs={"attr": "x"})
     assert_identical(expected, actual)
 
+    # Test case for scalar x with keep_attrs=True
+    cond_scalar = xr.DataArray([True, False], dims="x")
+    x_scalar = 1
+    y_scalar = xr.DataArray([0, 0], dims="x", attrs={"attr": "y"})
+    actual_scalar = xr.where(cond_scalar, x_scalar, y_scalar, keep_attrs=True)
+    expected_scalar = xr.DataArray([1, 0], dims="x", attrs={"attr": "y"})
+    assert_identical(expected_scalar, actual_scalar)
+
 
 @pytest.mark.parametrize("use_dask", [True, False])
 @pytest.mark.parametrize("use_datetime", [True, False])

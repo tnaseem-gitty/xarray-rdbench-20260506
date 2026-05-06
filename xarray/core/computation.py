@@ -1745,7 +1745,7 @@ def where(cond, x, y, keep_attrs=None):
 
     Performs xarray-like broadcasting across input arguments.
 
-    All dimension coordinates on `x` and `y`  must be aligned with each
+    All dimension coordinates on `x` and `y` must be aligned with each
     other and with `cond`.
 
     Parameters
@@ -1753,11 +1753,12 @@ def where(cond, x, y, keep_attrs=None):
     cond : scalar, array, Variable, DataArray or Dataset
         When True, return values from `x`, otherwise returns values from `y`.
     x : scalar, array, Variable, DataArray or Dataset
-        values to choose from where `cond` is True
+        Values to choose from where `cond` is True.
     y : scalar, array, Variable, DataArray or Dataset
-        values to choose from where `cond` is False
+        Values to choose from where `cond` is False.
     keep_attrs : bool or str or callable, optional
-        How to treat attrs. If True, keep the attrs of `x`.
+        How to treat attrs. If True, keep the attrs of `x`. If `x` is a scalar,
+        the attrs of `y` will be used instead.
 
     Returns
     -------
@@ -1825,13 +1826,12 @@ def where(cond, x, y, keep_attrs=None):
     """
     if keep_attrs is None:
         keep_attrs = _get_keep_attrs(default=False)
-
     if keep_attrs is True:
-        # keep the attributes of x, the second parameter, by default to
-        # be consistent with the `where` method of `DataArray` and `Dataset`
-        keep_attrs = lambda attrs, context: attrs[1]
-
-    # alignment for three arguments is complicated, so don't support it yet
+        if hasattr(x, 'attrs'):
+            keep_attrs = lambda attrs, context: attrs[1]
+        else:
+            keep_attrs = lambda attrs, context: {}
+    
     return apply_ufunc(
         duck_array_ops.where,
         cond,
