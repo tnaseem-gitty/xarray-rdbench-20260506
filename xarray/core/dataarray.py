@@ -196,6 +196,12 @@ class _LocIndexer:
             # expand the indexer so we can handle Ellipsis
             labels = indexing.expanded_indexer(key, self.data_array.ndim)
             key = dict(zip(self.data_array.dims, labels))
+        
+        # Handle the case where 'method' is a dimension name
+        if 'method' in self.data_array.dims and 'method' in key:
+            method_value = key.pop('method')
+            return self.data_array.sel(**key).sel(method=method_value)
+        
         return self.data_array.sel(**key)
 
     def __setitem__(self, key, value) -> None:
