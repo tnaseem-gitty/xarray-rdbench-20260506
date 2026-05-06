@@ -4783,10 +4783,10 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
         new = self._replace_with_new_dims(
             variables, coord_names=coord_names, attrs=attrs, indexes=indexes
         )
+        return new
         if "quantile" in new.dims:
             new.coords["quantile"] = Variable("quantile", q)
-        else:
-            new.coords["quantile"] = q
+        else:            new.coords["quantile"] = q
         return new
 
     def rank(self, dim, pct=False, keep_attrs=None):

@@ -423,14 +423,15 @@ class DataArray(AbstractArray, DataWithCoords):
         return self._to_dataset_whole(name=_THIS_ARRAY, shallow_copy=False)
 
     def _from_temp_dataset(
-        self, dataset: Dataset, name: Hashable = __default
+        self, dataset: Dataset, name: Hashable = __default, keep_attrs: bool = None
     ) -> "DataArray":
         variable = dataset._variables.pop(_THIS_ARRAY)
         coords = dataset._variables
+        if keep_attrs:
+            variable.attrs.update(self.attrs)
         return self._replace(variable, coords, name)
 
-    def _to_dataset_split(self, dim: Hashable) -> Dataset:
-        def subset(dim, label):
+    def _to_dataset_split(self, dim: Hashable) -> Dataset:        def subset(dim, label):
             array = self.loc[{dim: label}]
             if dim in array.coords:
                 del array.coords[dim]
@@ -2831,10 +2832,12 @@ class DataArray(AbstractArray, DataWithCoords):
         interpolation: str = "linear",
         keep_attrs: bool = None,
     ) -> "DataArray":
+        ds = self._to_temp_dataset()
+        ds = ds.quantile(q, dim=dim, interpolation=interpolation, keep_attrs=keep_attrs)
+        return self._from_temp_dataset(ds, name=None, keep_attrs=keep_attrs)
         """Compute the qth quantile of the data along the specified dimension.
 
         Returns the qth quantiles(s) of the array elements.
-
         Parameters
         ----------
         q : float in range of [0,1] or array-like of floats
