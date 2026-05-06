@@ -504,11 +504,12 @@ def combine_by_coords(datasets, compat='no_conflicts', data_vars='all',
         for dim in concatenated.dims:
             if dim in concatenated:
                 indexes = concatenated.indexes.get(dim)
-                if not (indexes.is_monotonic_increasing
-                        or indexes.is_monotonic_decreasing):
-                    raise ValueError("Resulting object does not have monotonic"
-                                     " global indexes along dimension {}"
-                                     .format(dim))
+                if len(set(map(tuple, [ds.indexes.get(dim) for ds in datasets_with_same_vars]))) > 1:
+                    if not (indexes.is_monotonic_increasing
+                            or indexes.is_monotonic_decreasing):
+                        raise ValueError("Resulting object does not have monotonic"
+                                         " global indexes along dimension {}"
+                                         .format(dim))
         concatenated_grouped_by_data_vars.append(concatenated)
 
     return merge(concatenated_grouped_by_data_vars, compat=compat,
