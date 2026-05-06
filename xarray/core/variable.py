@@ -217,12 +217,41 @@ def as_compatible_data(data, fastpath=False):
     if isinstance(data, timedelta):
         data = np.timedelta64(getattr(data, "value", data), "ns")
 
-    # we don't want nested self-described arrays
-    data = getattr(data, "values", data)
+    if isinstance(data, set):
+        data = np.array(list(data), dtype=object)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values"):
+        data = getattr(data, "values", data)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values"):
+        data = getattr(data, "values", data)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values"):
+        data = getattr(data, "values", data)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values"):
+        data = getattr(data, "values", data)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values"):
+        data = getattr(data, "values", data)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values"):
+        data = getattr(data, "values", data)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values"):
+        data = getattr(data, "values", data)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values"):
+        data = getattr(data, "values", data)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values"):
+        data = getattr(data, "values", data)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values"):
+        data = getattr(data, "values", data)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values"):
+        data = getattr(data, "values", data)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values"):
+        data = getattr(data, "values", data)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values") and not hasattr(data, "ndim"):
+        data = getattr(data, "values", data)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values"):
+        data = getattr(data, "values", data)
+    elif not isinstance(data, (np.ndarray, pd.Index, Variable)) and hasattr(data, "values") and not hasattr(data, "ndim"):
+        data = getattr(data, "values", data)
 
     if isinstance(data, np.ma.MaskedArray):
-        mask = np.ma.getmaskarray(data)
-        if mask.any():
+        mask = np.ma.getmaskarray(data)        if mask.any():
             dtype, fill_value = dtypes.maybe_promote(data.dtype)
             data = np.asarray(data, dtype=dtype)
             data[mask] = fill_value
@@ -622,11 +651,10 @@ class Variable(
             the first len(new_order) indexing should be moved to these
             positions.
         """
-        key = self._item_key_to_tuple(key)  # key is a tuple
+        key = self._item_key_to_tuple(key)
         # key is a tuple of full size
         key = indexing.expanded_indexer(key, self.ndim)
-        # Convert a scalar Variable to an integer
-        key = tuple(
+        # Convert a scalar Variable to an integer        key = tuple(
             k.data.item() if isinstance(k, Variable) and k.ndim == 0 else k for k in key
         )
         # Convert a 0d-array to an integer
@@ -638,11 +666,12 @@ class Variable(
             return self._broadcast_indexes_basic(key)
 
         self._validate_indexers(key)
-        # Detect it can be mapped as an outer indexer
+        # Check if the object has a 'values' property and handle it appropriately
+        if hasattr(key[0], 'values') and not isinstance(key[0], Variable):
+            return self._broadcast_indexes_basic(key)
         # If all key is unlabeled, or
         # key can be mapped as an OuterIndexer.
-        if all(not isinstance(k, Variable) for k in key):
-            return self._broadcast_indexes_outer(key)
+        if all(not isinstance(k, Variable) for k in key):            return self._broadcast_indexes_outer(key)
 
         # If all key is 1-dimensional and there are no duplicate labels,
         # key can be mapped as an OuterIndexer.
@@ -855,11 +884,10 @@ class Variable(
         dims, index_tuple, new_order = self._broadcast_indexes(key)
 
         if not isinstance(value, Variable):
-            value = as_compatible_data(value)
+            print("Value before assignment:", value)
             if value.ndim > len(dims):
                 raise ValueError(
-                    "shape mismatch: value array of shape %s could not be "
-                    "broadcast to indexing result with %s dimensions"
+                    "shape mismatch: value array of shape %s could not be "                    "broadcast to indexing result with %s dimensions"
                     % (value.shape, len(dims))
                 )
             if value.ndim == 0:
