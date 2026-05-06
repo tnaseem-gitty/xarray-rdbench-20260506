@@ -762,7 +762,7 @@ def apply_variable_ufunc(
                 f"expected {len(dims)} dimensions with names: {dims!r}"
             )
 
-        var = Variable(dims, data, fastpath=True)
+        var = Variable(dims, data, attrs=attrs, fastpath=True)
         for dim, new_size in var.sizes.items():
             if dim in dim_sizes and new_size != dim_sizes[dim]:
                 raise ValueError(
@@ -773,8 +773,6 @@ def apply_variable_ufunc(
                         dim, dim_sizes[dim], new_size
                     )
                 )
-
-        var.attrs = attrs
         output.append(var)
 
     if signature.num_outputs == 1:
@@ -1727,7 +1725,7 @@ def dot(*arrays, dims=None, **kwargs):
     return result.transpose(*all_dims, missing_dims="ignore")
 
 
-def where(cond, x, y):
+def where(cond, x, y, keep_attrs=True):
     """Return elements from `x` or `y` depending on `cond`.
 
     Performs xarray-like broadcasting across input arguments.
@@ -1743,6 +1741,10 @@ def where(cond, x, y):
         values to choose from where `cond` is True
     y : scalar, array, Variable, DataArray or Dataset
         values to choose from where `cond` is False
+    keep_attrs : bool, optional
+        If True, the attributes (`attrs`) will be copied from the first
+        argument that supports it to the new one. If False, the new
+        object will be returned without attributes.
 
     Returns
     -------
@@ -1809,7 +1811,7 @@ def where(cond, x, y):
         equivalent methods
     """
     # alignment for three arguments is complicated, so don't support it yet
-    return apply_ufunc(
+    result = apply_ufunc(
         duck_array_ops.where,
         cond,
         x,
@@ -1818,6 +1820,14 @@ def where(cond, x, y):
         dataset_join="exact",
         dask="allowed",
     )
+    
+    if keep_attrs:
+        if hasattr(x, 'attrs'):
+            result.attrs.update(x.attrs)
+        elif hasattr(y, 'attrs'):
+            result.attrs.update(y.attrs)
+    
+    return result
 
 
 def polyval(coord, coeffs, degree_dim="degree"):
