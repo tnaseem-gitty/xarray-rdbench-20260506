@@ -142,11 +142,10 @@ class Weighted:
         # we need to mask data values that are nan; else the weights are wrong
         mask = da.notnull()
 
-        sum_of_weights = self._reduce(mask, self.weights, dim=dim, skipna=False)
+        sum_of_weights = self._reduce(mask, self.weights * 1, dim=dim, skipna=False)
 
         # 0-weights are not valid
         valid_weights = sum_of_weights != 0.0
-
         return sum_of_weights.where(valid_weights)
 
     def _weighted_sum(
