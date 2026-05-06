@@ -1905,12 +1905,15 @@ def polyval(
     coeffs = coeffs.reindex(
         {degree_dim: np.arange(max_deg + 1)}, fill_value=0, copy=False
     )
-    coord = _ensure_numeric(coord)  # type: ignore # https://github.com/python/mypy/issues/1533 ?
-
+    print("Before _ensure_numeric:", coord)
+    if coord.dtype.kind == "m":
+        coord = coord.astype("timedelta64[s]").astype("float64")
+    else:
+        coord = _ensure_numeric(coord)  # type: ignore # https://github.com/python/mypy/issues/1533 ?
+    print("After _ensure_numeric:", coord)
     # using Horner's method
     # https://en.wikipedia.org/wiki/Horner%27s_method
-    res = coeffs.isel({degree_dim: max_deg}, drop=True) + zeros_like(coord)
-    for deg in range(max_deg - 1, -1, -1):
+    res = coeffs.isel({degree_dim: max_deg}, drop=True) + zeros_like(coord)    for deg in range(max_deg - 1, -1, -1):
         res *= coord
         res += coeffs.isel({degree_dim: deg}, drop=True)
 
@@ -1933,18 +1936,18 @@ def _ensure_numeric(data: T_Xarray) -> T_Xarray:
     from .dataset import Dataset
 
     def to_floatable(x: DataArray) -> DataArray:
-        if x.dtype.kind in "mM":
+        if x.dtype.kind == "M":
             return x.copy(
                 data=datetime_to_numeric(
-                    x.data,
-                    offset=np.datetime64("1970-01-01"),
+                    x.data,                    offset=np.datetime64("1970-01-01"),
                     datetime_unit="ns",
                 ),
             )
+        elif x.dtype.kind == "m":
+            return x.copy(data=x.data.astype("float64"))
         return x
 
-    if isinstance(data, Dataset):
-        return data.map(to_floatable)
+    if isinstance(data, Dataset):        return data.map(to_floatable)
     else:
         return to_floatable(data)
 
