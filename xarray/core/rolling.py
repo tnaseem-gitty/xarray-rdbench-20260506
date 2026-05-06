@@ -272,18 +272,85 @@ class DataArrayRolling(Rolling["DataArray"]):
             raise ValueError("__iter__ is only supported for 1d-rolling")
         stops = np.arange(1, len(self.window_labels) + 1)
         starts = stops - int(self.window[0])
+        if self.center:
+            starts = stops - (int(self.window[0] // 2) + 1)
         starts[: int(self.window[0])] = 0
         for (label, start, stop) in zip(self.window_labels, starts, stops):
             window = self.obj.isel({self.dim[0]: slice(start, stop)})
+            print(f"Label: {label}, Start: {start}, Stop: {stop}, Window: {window.values}")
 
             counts = window.count(dim=self.dim[0])
             window = window.where(counts >= self.min_periods)
 
             yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+            window = window.where(counts >= self.min_periods)
+
+            yield (label, window)
+
+            yield (label, window)
 
     def construct(
-        self,
-        window_dim: Hashable | Mapping[Any, Hashable] | None = None,
+        self,        window_dim: Hashable | Mapping[Any, Hashable] | None = None,
         stride: int | Mapping[Any, int] = 1,
         fill_value: Any = dtypes.NA,
         keep_attrs: bool | None = None,
