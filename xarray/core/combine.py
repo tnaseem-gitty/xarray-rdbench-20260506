@@ -1,8 +1,8 @@
 import itertools
+import numpy as np
 import warnings
 from collections import Counter, OrderedDict
 from textwrap import dedent
-
 import pandas as pd
 
 from .dataarray import DataArray
