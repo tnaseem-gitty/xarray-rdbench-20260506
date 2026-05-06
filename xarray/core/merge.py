@@ -516,11 +516,10 @@ def assert_valid_explicit_coords(variables, dims, explicit_coords):
 def merge_attrs(variable_attrs, combine_attrs, context=None):
     """Combine attributes from different variables according to combine_attrs"""
     if not variable_attrs:
-        # no attributes to merge
+        print("variable_attrs:", variable_attrs)
         return None
 
-    if callable(combine_attrs):
-        return combine_attrs(variable_attrs, context=context)
+    if callable(combine_attrs):        return combine_attrs(variable_attrs, context=context)
     elif combine_attrs == "drop":
         return {}
     elif combine_attrs == "override":
@@ -562,10 +561,10 @@ def merge_attrs(variable_attrs, combine_attrs, context=None):
                     f"combine_attrs='identical', but attrs differ. First is {str(result)} "
                     f", other is {str(attrs)}."
                 )
-        return result
-    else:
+        print("Variable attributes:", variable_attrs)
+        print("Variable attributes:", variable_attrs)
+        print("Merged attributes:", result)
         raise ValueError(f"Unrecognised value for combine_attrs={combine_attrs}")
-
 
 class _MergeResult(NamedTuple):
     variables: Dict[Hashable, Variable]

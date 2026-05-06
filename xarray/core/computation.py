@@ -272,10 +272,10 @@ def apply_dataarray_vfunc(
     from .dataarray import DataArray
 
     if len(args) > 1:
+        print("combine_attrs argument:", keep_attrs)
         args = deep_align(
             args, join=join, copy=False, exclude=exclude_dims, raise_on_invalid=False
         )
-
     objs = _all_of_type(args, DataArray)
 
     if keep_attrs == "drop":
@@ -301,10 +301,10 @@ def apply_dataarray_vfunc(
 
     attrs = merge_attrs([x.attrs for x in objs], combine_attrs=keep_attrs)
     if isinstance(out, tuple):
+        print("Attributes being merged:", [x.attrs for x in objs])
         for da in out:
             da.attrs = attrs
-    else:
-        out.attrs = attrs
+    else:        out.attrs = attrs
 
     return out
 
@@ -1815,10 +1815,10 @@ def where(cond, x, y):
         x,
         y,
         join="exact",
+        keep_attrs=True,
         dataset_join="exact",
         dask="allowed",
     )
-
 
 def polyval(coord, coeffs, degree_dim="degree"):
     """Evaluate a polynomial at specific values
