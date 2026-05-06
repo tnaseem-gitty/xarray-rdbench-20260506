@@ -957,10 +957,14 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
 
         attrs = copy.deepcopy(self._attrs) if deep else copy.copy(self._attrs)
 
+        # Ensure the dtype of the indices is preserved
+        for k, v in variables.items():
+            if isinstance(v, IndexVariable) and v.dtype.kind == 'U':
+                variables[k] = v.astype(str)
+
         return self._replace(variables, attrs=attrs)
 
-    @property
-    def _level_coords(self) -> 'OrderedDict[str, Hashable]':
+    @property    def _level_coords(self) -> 'OrderedDict[str, Hashable]':
         """Return a mapping of all MultiIndex levels and their corresponding
         coordinate name.
         """

@@ -851,10 +851,15 @@ class DataArray(AbstractArray, DataWithCoords):
         variable = self.variable.copy(deep=deep, data=data)
         coords = OrderedDict((k, v.copy(deep=deep))
                              for k, v in self._coords.items())
+
+        # Ensure the dtype of the indices is preserved
+        for k, v in coords.items():
+            if isinstance(v, IndexVariable) and v.dtype.kind == 'U':
+                coords[k] = v.astype(str)
+
         return self._replace(variable, coords)
 
-    def __copy__(self) -> 'DataArray':
-        return self.copy(deep=False)
+    def __copy__(self) -> 'DataArray':        return self.copy(deep=False)
 
     def __deepcopy__(self, memo=None) -> 'DataArray':
         # memo does nothing but is required for compatibility with

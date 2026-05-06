@@ -816,10 +816,13 @@ class Variable(common.AbstractArray, arithmetic.SupportsArithmetic,
                 raise ValueError("Data shape {} must match shape of object {}"
                                  .format(data.shape, self.shape))
 
+        # Ensure the dtype of the indices is preserved
+        if isinstance(self, IndexVariable) and self.dtype.kind == 'U':
+            data = data.astype(str)
+
         # note:
         # dims is already an immutable tuple
-        # attributes and encoding will be copied when the new Array is created
-        return type(self)(self.dims, data, self._attrs, self._encoding,
+        # attributes and encoding will be copied when the new Array is created        return type(self)(self.dims, data, self._attrs, self._encoding,
                           fastpath=True)
 
     def __copy__(self):
