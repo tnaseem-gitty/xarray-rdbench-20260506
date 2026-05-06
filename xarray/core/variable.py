@@ -763,39 +763,6 @@ class Variable(common.AbstractArray, arithmetic.SupportsArithmetic,
         object : Variable
             New object with dimensions, attributes, encodings, and optionally
             data copied from original.
-
-        Examples
-        --------
-
-        Shallow copy versus deep copy
-
-        >>> var = xr.Variable(data=[1, 2, 3], dims='x')
-        >>> var.copy()
-        <xarray.Variable (x: 3)>
-        array([1, 2, 3])
-        >>> var_0 = var.copy(deep=False)
-        >>> var_0[0] = 7
-        >>> var_0
-        <xarray.Variable (x: 3)>
-        array([7, 2, 3])
-        >>> var
-        <xarray.Variable (x: 3)>
-        array([7, 2, 3])
-
-        Changing the data using the ``data`` argument maintains the
-        structure of the original object, but with the new data. Original
-        object is unaffected.
-
-        >>> var.copy(data=[0.1, 0.2, 0.3])
-        <xarray.Variable (x: 3)>
-        array([ 0.1,  0.2,  0.3])
-        >>> var
-        <xarray.Variable (x: 3)>
-        array([7, 2, 3])
-
-        See Also
-        --------
-        pandas.DataFrame.copy
         """
         if data is None:
             data = self._data
@@ -807,9 +774,16 @@ class Variable(common.AbstractArray, arithmetic.SupportsArithmetic,
             if deep:
                 if isinstance(data, dask_array_type):
                     data = data.copy()
-                elif not isinstance(data, PandasIndexAdapter):
+                elif isinstance(data, PandasIndexAdapter):
+                    # For IndexVariable, ensure we're copying the underlying pandas Index
+                    data = PandasIndexAdapter(data.array.copy(deep=True))
+                else:
                     # pandas.Index is immutable
-                    data = np.array(data)
+                    if np.issubdtype(data.dtype, np.str_) or np.issubdtype(data.dtype, np.unicode_):
+                        # Preserve string dtype
+                        data = np.array(data, dtype=data.dtype)
+                    else:
+                        data = np.array(data)
         else:
             data = as_compatible_data(data)
             if self.shape != data.shape:

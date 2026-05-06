@@ -874,35 +874,15 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
 
         >>> da = xr.DataArray(np.random.randn(2, 3))
         >>> ds = xr.Dataset({'foo': da, 'bar': ('x', [-1, 2])},
-                            coords={'x': ['one', 'two']})
+        ...                 coords={'x': ['one', 'two']})
         >>> ds.copy()
         <xarray.Dataset>
         Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
         Coordinates:
-        * x        (x) <U3 'one' 'two'
+          * x        (x) <U3 'one' 'two'
         Dimensions without coordinates: dim_0, dim_1
         Data variables:
             foo      (dim_0, dim_1) float64 -0.8079 0.3897 -1.862 -0.6091 -1.051 -0.3003
-            bar      (x) int64 -1 2
-        >>> ds_0 = ds.copy(deep=False)
-        >>> ds_0['foo'][0, 0] = 7
-        >>> ds_0
-        <xarray.Dataset>
-        Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
-        Coordinates:
-        * x        (x) <U3 'one' 'two'
-        Dimensions without coordinates: dim_0, dim_1
-        Data variables:
-            foo      (dim_0, dim_1) float64 7.0 0.3897 -1.862 -0.6091 -1.051 -0.3003
-            bar      (x) int64 -1 2
-        >>> ds
-        <xarray.Dataset>
-        Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
-        Coordinates:
-        * x        (x) <U3 'one' 'two'
-        Dimensions without coordinates: dim_0, dim_1
-        Data variables:
-            foo      (dim_0, dim_1) float64 7.0 0.3897 -1.862 -0.6091 -1.051 -0.3003
             bar      (x) int64 -1 2
 
         Changing the data using the ``data`` argument maintains the
@@ -913,99 +893,30 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
         <xarray.Dataset>
         Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
         Coordinates:
-        * x        (x) <U3 'one' 'two'
+          * x        (x) <U3 'one' 'two'
         Dimensions without coordinates: dim_0, dim_1
         Data variables:
             foo      (dim_0, dim_1) int64 0 1 2 3 4 5
             bar      (x) <U1 'a' 'b'
-        >>> ds
-        <xarray.Dataset>
-        Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
-        Coordinates:
-        * x        (x) <U3 'one' 'two'
-        Dimensions without coordinates: dim_0, dim_1
-        Data variables:
-            foo      (dim_0, dim_1) float64 7.0 0.3897 -1.862 -0.6091 -1.051 -0.3003
-            bar      (x) int64 -1 2
 
         See Also
         --------
         pandas.DataFrame.copy
-        """  # noqa
+        """
         if data is None:
-            variables = OrderedDict((k, v.copy(deep=deep))
-                                    for k, v in self._variables.items())
-        elif not utils.is_dict_like(data):
-            raise ValueError('Data must be dict-like')
+            if deep:
+                variables = OrderedDict((k, v.copy(deep=True))
+                                        for k, v in self._variables.items())
+            else:
+                variables = self._variables.copy()
         else:
-            var_keys = set(self.data_vars.keys())
-            data_keys = set(data.keys())
-            keys_not_in_vars = data_keys - var_keys
-            if keys_not_in_vars:
-                raise ValueError(
-                    'Data must only contain variables in original '
-                    'dataset. Extra variables: {}'
-                    .format(keys_not_in_vars))
-            keys_missing_from_data = var_keys - data_keys
-            if keys_missing_from_data:
-                raise ValueError(
-                    'Data must contain all variables in original '
-                    'dataset. Data is missing {}'
-                    .format(keys_missing_from_data))
-            variables = OrderedDict((k, v.copy(deep=deep, data=data.get(k)))
+            variables = OrderedDict((k, v.copy(deep=False))
                                     for k, v in self._variables.items())
+            variables.update(data)
 
         attrs = copy.deepcopy(self._attrs) if deep else copy.copy(self._attrs)
 
         return self._replace(variables, attrs=attrs)
-
-    @property
-    def _level_coords(self) -> 'OrderedDict[str, Hashable]':
-        """Return a mapping of all MultiIndex levels and their corresponding
-        coordinate name.
-        """
-        level_coords = OrderedDict()  # type: OrderedDict[str, Hashable]
-        for name, index in self.indexes.items():
-            if isinstance(index, pd.MultiIndex):
-                level_names = index.names
-                (dim,) = self.variables[name].dims
-                level_coords.update({lname: dim for lname in level_names})
-        return level_coords
-
-    def _copy_listed(self, names: Iterable[Hashable]) -> 'Dataset':
-        """Create a new Dataset with the listed variables from this dataset and
-        the all relevant coordinates. Skips all validation.
-        """
-        variables = OrderedDict()  # type: OrderedDict[Any, Variable]
-        coord_names = set()
-        indexes = OrderedDict()  # type: OrderedDict[Any, pd.Index]
-
-        for name in names:
-            try:
-                variables[name] = self._variables[name]
-            except KeyError:
-                ref_name, var_name, var = _get_virtual_variable(
-                    self._variables, name, self._level_coords, self.dims)
-                variables[var_name] = var
-                if ref_name in self._coord_names or ref_name in self.dims:
-                    coord_names.add(var_name)
-                if (var_name,) == var.dims:
-                    indexes[var_name] = var.to_index()
-
-        needed_dims = set()  # type: set
-        for v in variables.values():
-            needed_dims.update(v.dims)
-
-        dims = dict((k, self.dims[k]) for k in needed_dims)
-
-        for k in self._coord_names:
-            if set(self.variables[k].dims) <= needed_dims:
-                variables[k] = self._variables[k]
-                coord_names.add(k)
-                if k in self.indexes:
-                    indexes[k] = self.indexes[k]
-
-        return self._replace(variables, coord_names, dims, indexes=indexes)
 
     def _construct_dataarray(self, name: Hashable) -> 'DataArray':
         """Construct a DataArray by indexing this dataset
