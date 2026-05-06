@@ -1897,6 +1897,10 @@ def polyval(
         raise ValueError(
             f"Dimension `{degree_dim}` should be a coordinate variable with labels."
         )
+    if degree_dim not in coeffs._indexes:
+        raise ValueError(
+            f"Dimension `{degree_dim}` should be a coordinate variable with labels."
+        )
     if not np.issubdtype(coeffs[degree_dim].dtype, int):
         raise ValueError(
             f"Dimension `{degree_dim}` should be of integer dtype. Received {coeffs[degree_dim].dtype} instead."
@@ -1907,12 +1911,17 @@ def polyval(
     )
     coord = _ensure_numeric(coord)  # type: ignore # https://github.com/python/mypy/issues/1533 ?
 
+    print(f"Debug: coord dtype: {coord.dtype}")
+    print(f"Debug: coeffs dtype: {coeffs.dtype}")
+    print(f"Debug: max_deg: {max_deg}")
+
     # using Horner's method
     # https://en.wikipedia.org/wiki/Horner%27s_method
     res = coeffs.isel({degree_dim: max_deg}, drop=True) + zeros_like(coord)
     for deg in range(max_deg - 1, -1, -1):
         res *= coord
         res += coeffs.isel({degree_dim: deg}, drop=True)
+        print(f"Debug: deg: {deg}, res: {res}")
 
     return res
 
@@ -1933,12 +1942,16 @@ def _ensure_numeric(data: T_Xarray) -> T_Xarray:
     from .dataset import Dataset
 
     def to_floatable(x: DataArray) -> DataArray:
-        if x.dtype.kind in "mM":
+        if x.dtype.kind == 'm':  # timedelta
+            return x.copy(
+                data=(x.data.astype('timedelta64[s]').astype('float64'))
+            )
+        elif x.dtype.kind == 'M':  # datetime
             return x.copy(
                 data=datetime_to_numeric(
                     x.data,
                     offset=np.datetime64("1970-01-01"),
-                    datetime_unit="ns",
+                    datetime_unit="s",
                 ),
             )
         return x
