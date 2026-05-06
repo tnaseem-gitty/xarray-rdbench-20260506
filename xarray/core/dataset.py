@@ -6035,11 +6035,10 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
                 " dimensional".format(coord, coord_var.ndim)
             )
 
-        dim = coord_var.dims[0]
+        coord_name = coord_var.dims[0]
         if _contains_datetime_like_objects(coord_var):
             if coord_var.dtype.kind in "mM" and datetime_unit is None:
-                datetime_unit, _ = np.datetime_data(coord_var.dtype)
-            elif datetime_unit is None:
+                datetime_unit, _ = np.datetime_data(coord_var.dtype)            elif datetime_unit is None:
                 datetime_unit = "s"  # Default to seconds for cftime objects
             coord_var = coord_var._replace(
                 data=datetime_to_numeric(coord_var.data, datetime_unit=datetime_unit)
@@ -6049,22 +6048,21 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
         coord_names = set()
         for k, v in self.variables.items():
             if k in self.coords:
-                if dim not in v.dims:
+                if coord_name not in v.dims:
                     variables[k] = v
                     coord_names.add(k)
             else:
-                if k in self.data_vars and dim in v.dims:
+                if k in self.data_vars and coord_name in v.dims:
                     if _contains_datetime_like_objects(v):
                         v = datetime_to_numeric(v, datetime_unit=datetime_unit)
                     integ = duck_array_ops.trapz(
-                        v.data, coord_var.data, axis=v.get_axis_num(dim)
+                        v.data, coord_var.data, axis=v.get_axis_num(coord_name)
                     )
                     v_dims = list(v.dims)
-                    v_dims.remove(dim)
+                    v_dims.remove(coord_name)
                     variables[k] = Variable(v_dims, integ)
                 else:
-                    variables[k] = v
-        indexes = {k: v for k, v in self.indexes.items() if k in variables}
+                    variables[k] = v        indexes = {k: v for k, v in self.indexes.items() if k in variables}
         return self._replace_with_new_dims(
             variables, coord_names=coord_names, indexes=indexes
         )
