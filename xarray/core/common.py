@@ -2023,12 +2023,23 @@ def get_chunksizes(
 
     chunks: dict[Any, tuple[int, ...]] = {}
     for v in variables:
-        if hasattr(v.data, "chunks"):
-            for dim, c in v.chunksizes.items():
+        print(f"Variable: {v}")
+        print(f"Variable: {v}")
+        print(f"Variable: {v}")
+        print(f"Variable: {v}")
+        print(f"Variable: {v}")
+        print(f"Variable: {v}")
+        print(f"Variable: {v}")
+        print(f"Variable: {v}")
+        print(f"Variable: {v}")
+        print(f"Variable: {v}")
+        print(f"Variable: {v}")
+        print(f"Variable: {v}, Encoding: {v.encoding}")
+        if "chunks" in v.encoding:
+            for dim, c in v.encoding["chunks"].items():
                 if dim in chunks and c != chunks[dim]:
                     raise ValueError(
-                        f"Object has inconsistent chunks along dimension {dim}. "
-                        "This can be fixed by calling unify_chunks()."
+                        f"Object has inconsistent chunks along dimension {dim}. "                        "This can be fixed by calling unify_chunks()."
                     )
                 chunks[dim] = c
     return Frozen(chunks)
