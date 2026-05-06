@@ -270,13 +270,31 @@ class DataArrayRolling(Rolling["DataArray"]):
     def __iter__(self) -> Iterator[tuple[RollingKey, DataArray]]:
         if self.ndim > 1:
             raise ValueError("__iter__ is only supported for 1d-rolling")
-        stops = np.arange(1, len(self.window_labels) + 1)
-        starts = stops - int(self.window[0])
-        starts[: int(self.window[0])] = 0
-        for (label, start, stop) in zip(self.window_labels, starts, stops):
-            window = self.obj.isel({self.dim[0]: slice(start, stop)})
+        window_size = int(self.window[0])
+        dim = self.dim[0]
+        
+        if isinstance(self.center, bool):
+            center = self.center
+        elif isinstance(self.center, Mapping):
+            center = self.center.get(dim, False)
+        else:  # assume it's a list or similar
+            center = self.center[0] if self.center else False
 
-            counts = window.count(dim=self.dim[0])
+        if center:
+            offset = (window_size - 1) // 2
+            stops = np.arange(1, len(self.window_labels) + 1) + offset
+            starts = stops - window_size
+        else:
+            stops = np.arange(1, len(self.window_labels) + 1)
+            starts = stops - window_size
+
+        starts = np.maximum(starts, 0)
+        stops = np.minimum(stops, len(self.window_labels))
+
+        for (label, start, stop) in zip(self.window_labels, starts, stops):
+            window = self.obj.isel({dim: slice(start, stop)})
+
+            counts = window.count(dim=dim)
             window = window.where(counts >= self.min_periods)
 
             yield (label, window)
