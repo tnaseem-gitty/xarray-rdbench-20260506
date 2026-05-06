@@ -1961,14 +1961,23 @@ class DataArray(AbstractArray, DataWithCoords):
         # pull variables out of datarray
         data_dict = {}
         for k in variables:
-            data_dict[k] = self.sel({variable_dim: k}).squeeze(drop=True)
+            var_name = f"{k}_unstacked" if k in data_dict else k
+            data_dict[var_name] = self.sel({variable_dim: k}).squeeze(drop=True)
+
+        # handle coordinate conflicts
+        coords = {k: v for k, v in self.coords.items() if k not in data_dict}
+        for coord_name, coord in coords.items():
+            if coord_name in data_dict:
+                data_dict[f"{coord_name}_coord"] = coord
+            else:
+                data_dict[coord_name] = coord
 
         # unstacked dataset
+        return Dataset(data_dict)
         return Dataset(data_dict)
 
     def transpose(self, *dims: Hashable, transpose_coords: bool = True) -> "DataArray":
         """Return a new DataArray object with transposed dimensions.
-
         Parameters
         ----------
         *dims : hashable, optional
